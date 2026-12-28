@@ -1,0 +1,702 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071727">
+<title>Snow Studio | AI Clipping Studio</title>
+
+<style>
+:root{
+  --bg:#071727;
+  --panel:#102b40;
+  --blue:#8cdbff;
+  --white:#eaf8ff;
+  --muted:#91afc2;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:radial-gradient(ellipse at top,#1b4564,#071727 65%);
+  color:var(--white);
+  font-family:system-ui,Arial,sans-serif;
+  min-height:100vh;
+}
+#snow{
+  position:fixed;inset:0;overflow:hidden;
+  pointer-events:none;z-index:5;
+}
+.flake{
+  position:absolute;top:-20px;color:#d9f5ff;
+  text-shadow:0 0 12px #80d8ff;
+  animation:fall linear infinite;
+}
+@keyframes fall{
+  to{transform:translate(60px,110vh) rotate(360deg)}
+}
+main{
+  max-width:900px;width:94%;margin:auto;
+  padding:30px 0;position:relative;z-index:2;
+}
+header{text-align:center;padding:15px 0 32px}
+.logo{font-size:43px;text-shadow:0 0 25px #70ceff}
+h1{
+  font-size:clamp(36px,8vw,55px);
+  letter-spacing:-2px;
+  background:linear-gradient(120deg,#fff,#82d7ff,#b8eaff);
+  -webkit-background-clip:text;color:transparent;
+}
+header p{color:#a9c9dc;margin-top:8px;font-size:13px}
+.tag{
+  display:inline-block;border:1px solid #8bd5ff44;
+  padding:8px 16px;border-radius:30px;
+  font-size:10px;letter-spacing:2px;
+  color:var(--blue);margin-top:16px;
+}
+.panel{
+  background:#102b40cc;
+  border:1px solid #9edfff25;
+  border-radius:20px;padding:22px;
+  margin-bottom:18px;
+  backdrop-filter:blur(18px);
+  box-shadow:0 12px 40px #0003;
+}
+h2{font-size:16px;margin-bottom:17px}
+.note{
+  font-size:11px;color:var(--muted);
+  line-height:1.7;margin-top:10px;
+}
+input,select{
+  width:100%;padding:13px;margin-top:8px;
+  background:#0a2032;color:white;
+  border:1px solid #9edfff30;
+  border-radius:10px;outline:none;
+}
+input:focus,select:focus{border-color:var(--blue)}
+.field{
+  display:block;font-size:12px;
+  color:#b4d1e3;margin-top:15px;
+}
+.upload{
+  display:block;text-align:center;padding:30px 12px;
+  border:1px dashed #8cdbff77;border-radius:15px;
+  background:#8cdbff09;cursor:pointer;
+}
+.upload span{font-size:35px;display:block;margin-bottom:10px}
+.upload small{display:block;color:var(--muted);margin-top:7px}
+input[type=file]{display:none}
+video{
+  width:100%;max-height:380px;
+  background:#020812;border-radius:12px;margin-top:17px;
+}
+.grid{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:13px;
+}
+button{
+  width:100%;padding:14px;border:0;
+  border-radius:12px;font-weight:750;
+  font-size:13px;cursor:pointer;margin-top:12px;
+}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{
+  background:linear-gradient(110deg,#85d8ff,#d0efff);
+  color:#092139;
+}
+.secondary{
+  background:#8cdbff17;color:#d8f2ff;
+  border:1px solid #8cdbff40;
+}
+.status{
+  font-size:12px;color:#9cdbff;
+  margin-top:13px;line-height:1.7;
+  overflow-wrap:anywhere;
+}
+.track{
+  height:7px;background:#233d50;
+  border-radius:10px;margin-top:12px;overflow:hidden;
+}
+.bar{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,#69c9ff,#d0efff);
+  transition:width .25s;
+}
+.clip{
+  background:#0b2134;
+  border:1px solid #8cdbff30;
+  border-radius:14px;padding:14px;
+  margin-top:13px;
+}
+.clip video{margin:0}
+.clip h3{font-size:13px;margin:12px 0 5px}
+.clip p{font-size:11px;color:var(--muted);line-height:1.6}
+.clip button{margin-top:8px}
+#results{display:none}
+footer{text-align:center;color:#7395aa;font-size:11px;padding:20px}
+@media(max-width:500px){
+  .panel{padding:17px}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<div id="snow"></div>
+
+<main>
+<header>
+<div class="logo">❄</div>
+<h1>Snow Studio</h1>
+<p>Turn long videos into extraordinary Shorts.</p>
+<div class="tag">AI CLIPPING STUDIO</div>
+</header>
+
+<section class="panel">
+<h2>🔗 Your YouTube video</h2>
+<label class="field">Paste YouTube URL
+<input id="youtubeURL" type="url"
+placeholder="https://www.youtube.com/watch?v=...">
+</label>
+<p class="note">
+Paste the original video's link for reference. To process it,
+upload the corresponding video file that you own or are authorized to edit.
+</p>
+</section>
+
+<section class="panel">
+<h2>☁️ Upload original video</h2>
+<label class="upload" for="videoFile">
+<span>❄️</span>
+Choose your video
+<small>MP4, MOV, WEBM and other browser-supported formats</small>
+</label>
+<input type="file" id="videoFile" accept="video/*">
+<div id="preview" style="display:none">
+<video id="player" controls playsinline></video>
+</div>
+<p id="fileName" class="note"></p>
+</section>
+
+<section class="panel">
+<h2>✨ AI clipping settings</h2>
+<div class="grid">
+<label class="field">Number of clips
+<select id="clipCount">
+<option value="5">5 clips</option>
+<option value="8" selected>8 clips</option>
+<option value="10">10 clips</option>
+<option value="11">11 clips</option>
+</select>
+</label>
+
+<label class="field">Clip length
+<select id="clipLength">
+<option value="20">20–30 seconds</option>
+<option value="30" selected>30–45 seconds</option>
+<option value="45">45–60 seconds</option>
+</select>
+</label>
+
+<label class="field">Video format
+<select id="ratio">
+<option value="9:16">9:16 · YouTube Shorts</option>
+<option value="1:1">1:1 · Square</option>
+<option value="16:9">16:9 · Landscape</option>
+</select>
+</label>
+
+<label class="field">Resolution
+<select id="quality">
+<option value="1080">1080p</option>
+<option value="720" selected>720p</option>
+<option value="480">480p</option>
+</select>
+</label>
+</div>
+
+<label class="field">Background
+<select id="background">
+<option value="blur">Blurred background</option>
+<option value="black">Black background</option>
+<option value="fit">Fit original video</option>
+</select>
+</label>
+
+<p class="note">
+The AI searches the transcription for promising moments,
+ranks candidate clips and avoids overlapping selections.
+The requested number is a maximum.
+</p>
+</section>
+
+<section class="panel">
+<h2>🤖 On-device AI engine</h2>
+<p class="note">
+Snow Studio uses Whisper Tiny for local speech recognition.
+The first use downloads the model. Subsequent use can benefit
+from the browser's model cache.
+</p>
+<div id="aiStatus" class="status">AI engine not loaded.</div>
+<div class="track"><div class="bar" id="aiBar"></div></div>
+</section>
+
+<section class="panel">
+<h2>❄ Generate your clips</h2>
+<button class="primary" id="generate" disabled>
+✨ Find Best Moments & Create Clips
+</button>
+<div class="track"><div class="bar" id="progress"></div></div>
+<div id="status" class="status">Waiting for your video...</div>
+</section>
+
+<section class="panel" id="results">
+<h2>🎬 Your generated clips</h2>
+<p class="note" id="resultSummary"></p>
+<div id="clipList"></div>
+</section>
+
+<footer>❄ Snow Studio · Your personal AI clipping studio.</footer>
+</main>
+
+<script type="module">
+import { FFmpeg } from
+"https://esm.sh/@ffmpeg/ffmpeg@0.12.10";
+
+import { toBlobURL } from
+"https://esm.sh/@ffmpeg/util@0.12.1";
+
+const $ = id => document.getElementById(id);
+
+let file=null;
+let videoURL=null;
+let ffmpeg=null;
+let whisper=null;
+let clips=[];
+let busy=false;
+
+const keywords=[
+"secret","amazing","crazy","insane","unbelievable",
+"important","mistake","never","always","best",
+"worst","truth","why","how","problem","solution",
+"surprise","finally","love","hate","funny",
+"imagine","remember","actually","incredible",
+"shocking","believe","reason","because","wait"
+];
+
+/* SNOW ANIMATION */
+
+for(let i=0;i<35;i++){
+ const f=document.createElement("span");
+ f.className="flake";
+ f.textContent="❄";
+ f.style.left=Math.random()*100+"%";
+ f.style.fontSize=(8+Math.random()*13)+"px";
+ f.style.animationDuration=(9+Math.random()*15)+"s";
+ f.style.animationDelay=(-Math.random()*20)+"s";
+ $("snow").append(f);
+}
+
+/* VIDEO UPLOAD */
+
+$("videoFile").onchange=()=>{
+ const selected=$("videoFile").files[0];
+ if(!selected)return;
+
+ if(!selected.type.startsWith("video/")){
+  alert("Please select a video.");
+  return;
+ }
+
+ file=selected;
+
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ videoURL=URL.createObjectURL(file);
+
+ $("player").src=videoURL;
+ $("preview").style.display="block";
+ $("fileName").textContent=
+ file.name+" · "+(file.size/1024/1024).toFixed(1)+" MB";
+
+ $("generate").disabled=false;
+ $("results").style.display="none";
+ $("clipList").innerHTML="";
+ $("status").textContent="Video ready. Waiting for AI analysis.";
+};
+
+/* CHECK OPTIONAL YOUTUBE LINK */
+
+$("youtubeURL").addEventListener("change",()=>{
+ const value=$("youtubeURL").value.trim();
+
+ if(value && !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(value)){
+  alert("Please enter a valid YouTube URL.");
+ }
+});
+
+/* FFMPEG ENGINE */
+
+async function loadEngine(){
+ if(ffmpeg)return ffmpeg;
+
+ $("status").textContent="Loading FFmpeg video engine...";
+
+ const engine=new FFmpeg();
+
+ engine.on("progress",({progress})=>{
+  if(busy){
+   $("progress").style.width=
+   Math.round(Math.max(0,Math.min(1,progress))*100)+"%";
+  }
+ });
+
+ const base=
+ "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
+
+ await engine.load({
+  coreURL:await toBlobURL(
+   base+"/ffmpeg-core.js","text/javascript"
+  ),
+  wasmURL:await toBlobURL(
+   base+"/ffmpeg-core.wasm","application/wasm"
+  )
+ });
+
+ ffmpeg=engine;
+ return engine;
+}
+
+/* LOCAL WHISPER AI */
+
+async function loadWhisper(){
+ if(whisper)return whisper;
+
+ $("aiStatus").textContent="Downloading local AI model...";
+
+ const {pipeline,env}=await import(
+ "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2"
+ );
+
+ env.allowLocalModels=false;
+ env.useBrowserCache=true;
+
+ whisper=await pipeline(
+ "automatic-speech-recognition",
+ "onnx-community/whisper-tiny",
+ {
+  dtype:"q8",
+  device:"wasm",
+  progress_callback:p=>{
+   if(p.status==="progress"){
+    $("aiStatus").textContent=
+    "Downloading AI model: "+Math.round(p.progress||0)+"%";
+    $("aiBar").style.width=(p.progress||0)+"%";
+   }
+  }
+ }
+ );
+
+ $("aiBar").style.width="100%";
+ $("aiStatus").textContent="❄ Local Whisper AI ready.";
+
+ return whisper;
+}
+
+/* EXTRACT AUDIO */
+
+async function getAudio(engine){
+ $("status").textContent="Extracting audio from your video...";
+
+ await engine.writeFile(
+ "source.mp4",
+ new Uint8Array(await file.arrayBuffer())
+ );
+
+ await engine.exec([
+ "-i","source.mp4",
+ "-vn","-ac","1","-ar","16000",
+ "-c:a","pcm_s16le","audio.wav"
+ ]);
+
+ const data=await engine.readFile("audio.wav");
+
+ const context=new AudioContext({sampleRate:16000});
+ const decoded=await context.decodeAudioData(
+  new Blob([data],{type:"audio/wav"}).arrayBuffer()
+ );
+
+ const samples=decoded.getChannelData(0);
+ await context.close();
+
+ return {samples,duration:decoded.duration};
+}
+
+/* FIND PROMISING MOMENTS */
+
+function rankMoments(chunks,totalDuration){
+ const minLength=Number($("clipLength").value);
+ const maxLength=minLength+15;
+
+ const duration=totalDuration;
+ const candidates=[];
+ const step=8;
+
+ for(let start=0;start<duration-minLength;start+=step){
+  let end=Math.min(start+maxLength,duration);
+
+  if(end-start<minLength)continue;
+
+  const selected=chunks.filter(c=>
+   c.start<end && c.end>start
+  );
+
+  if(!selected.length)continue;
+
+  const text=selected.map(c=>c.text).join(" ");
+  const lower=text.toLowerCase();
+  const words=lower.match(/[\p{L}\p{N}']+/gu)||[];
+
+  const wordCount=words.length;
+  const density=wordCount/(end-start);
+
+  const keywordHits=keywords.filter(k=>
+   lower.includes(k)
+  ).length;
+
+  const questions=(text.match(/\?/g)||[]).length;
+  const exclamations=(text.match(/!/g)||[]).length;
+
+  const unique=new Set(words);
+  const variety=words.length?
+   unique.size/words.length:0;
+
+  const score=
+   Math.min(density,3)*12+
+   keywordHits*5+
+   questions*2+
+   exclamations*1.5+
+   variety*8;
+
+  candidates.push({
+   start,
+   end,
+   score,
+   text:text.slice(0,180)
+  });
+ }
+
+ candidates.sort((a,b)=>b.score-a.score);
+
+ const wanted=Number($("clipCount").value);
+ const selected=[];
+
+ for(const candidate of candidates){
+  const overlap=selected.some(c=>
+   candidate.start<c.end+5 &&
+   candidate.end>c.start-5
+  );
+
+  if(!overlap)selected.push(candidate);
+  if(selected.length>=wanted)break;
+ }
+
+ return selected.sort((a,b)=>a.start-b.start);
+}
+
+/* FORMAT VIDEO */
+
+function makeFilter(){
+ const height=Number($("quality").value);
+ const ratio=$("ratio").value;
+ const background=$("background").value;
+
+ if(ratio==="16:9"){
+  return {
+   simple:`scale=-2:${height}:force_original_aspect_ratio=decrease,setsar=1`
+  };
+ }
+
+ const [rw,rh]=ratio.split(":").map(Number);
+ const w=Math.round(height*rw/rh/2)*2;
+ const h=Math.round(height/2)*2;
+
+ if(background==="fit"||background==="black"){
+  return {
+   simple:`scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1`
+  };
+ }
+
+ return {
+  complex:
+  `[0:v]split=2[bg][fg];`+
+  `[bg]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=20:2[blur];`+
+  `[fg]scale=${w}:${h}:force_original_aspect_ratio=decrease[front];`+
+  `[blur][front]overlay=(W-w)/2:(H-h)/2,setsar=1[out]`
+ };
+}
+
+/* GENERATE CLIPS */
+
+async function createClip(engine,clip,index){
+ const output=`clip_${index+1}.mp4`;
+
+ const args=[
+ "-ss",String(clip.start),
+ "-i","source.mp4",
+ "-t",String(clip.end-clip.start)
+ ];
+
+ const filter=makeFilter();
+
+ if(filter.complex){
+  args.push(
+   "-filter_complex",filter.complex,
+   "-map","[out]","-map","0:a?"
+  );
+ }else{
+  args.push("-vf",filter.simple);
+ }
+
+ args.push(
+ "-c:v","libx264",
+ "-preset","ultrafast",
+ "-crf","23",
+ "-c:a","aac",
+ "-b:a","128k",
+ "-pix_fmt","yuv420p",
+ "-movflags","+faststart",
+ output
+ );
+
+ await engine.exec(args);
+
+ const data=await engine.readFile(output);
+
+ const url=URL.createObjectURL(
+  new Blob([data],{type:"video/mp4"})
+ );
+
+ clip.url=url;
+ clip.filename=`Snow-Studio-Clip-${index+1}.mp4`;
+
+ await engine.deleteFile(output);
+}
+
+/* MAIN WORKFLOW */
+
+$("generate").onclick=async()=>{
+ if(!file||busy)return;
+
+ busy=true;
+ $("generate").disabled=true;
+ $("results").style.display="none";
+ $("progress").style.width="0%";
+
+ try{
+  $("status").textContent="Starting Snow Studio...";
+
+  const engine=await loadEngine();
+  const ai=await loadWhisper();
+
+  const audio=await getAudio(engine);
+
+  $("status").textContent=
+  "🤖 AI is listening to your entire video...";
+
+  const transcription=await ai(audio.samples,{
+   chunk_length_s:20,
+   stride_length_s:4,
+   return_timestamps:true
+  });
+
+  let chunks=(transcription.chunks||[]).map(c=>({
+   start:Number(c.timestamp?.[0]||0),
+   end:Number(c.timestamp?.[1]||0),
+   text:(c.text||"").trim()
+  })).filter(c=>c.text);
+
+  if(!chunks.length&&transcription.text){
+   chunks=[{
+    start:0,end:audio.duration,text:transcription.text
+   }];
+  }
+
+  if(!chunks.length){
+   throw new Error("No speech was detected in this video.");
+  }
+
+  $("status").textContent=
+  "✨ Finding and ranking promising moments...";
+
+  clips=rankMoments(chunks,audio.duration);
+
+  if(!clips.length){
+   throw new Error("No suitable clip moments found. Try a longer video.");
+  }
+
+  $("status").textContent=
+  "❄ Creating "+clips.length+" individual clips...";
+
+  for(let i=0;i<clips.length;i++){
+   $("status").textContent=
+   `Creating clip ${i+1} of ${clips.length}...`;
+
+   await createClip(engine,clips[i],i);
+
+   $("progress").style.width=
+   ((i+1)/clips.length*100)+"%";
+  }
+
+  $("clipList").innerHTML="";
+
+  clips.forEach((clip,i)=>{
+   const card=document.createElement("div");
+   card.className="clip";
+
+   const heading=document.createElement("h3");
+   heading.textContent=`❄ Clip ${i+1}`;
+
+   const details=document.createElement("p");
+   details.textContent=
+    `Time: ${clip.start.toFixed(1)}s – ${clip.end.toFixed(1)}s · Highlight score: ${clip.score.toFixed(1)}`;
+
+   const video=document.createElement("video");
+   video.controls=true;
+   video.playsInline=true;
+   video.src=clip.url;
+
+   const download=document.createElement("button");
+   download.className="primary";
+   download.textContent="↓ Download MP4";
+   download.onclick=()=>{
+    const a=document.createElement("a");
+    a.href=clip.url;
+    a.download=clip.filename;
+    a.click();
+   };
+
+   card.append(heading,details,video,download);
+   $("clipList").append(card);
+  });
+
+  $("results").style.display="block";
+  $("resultSummary").textContent=
+   `Snow Studio created ${clips.length} clips from your video.`;
+
+  $("status").textContent=
+   "❄ All clips are ready! Enjoy your creations.";
+
+  await engine.deleteFile("audio.wav");
+  await engine.deleteFile("source.mp4");
+
+ }catch(error){
+  console.error(error);
+  $("status").textContent="Error: "+error.message;
+  alert("Snow Studio: "+error.message);
+ }finally{
+  busy=false;
+  $("generate").disabled=!file;
+ }
+};
+</script>
+</body>
+</html>
