@@ -335,7 +335,7 @@ $("youtubeURL").addEventListener("change",()=>{
 
 /* FFMPEG ENGINE */
 
-async function loadEngine(){
+  async function loadEngine(){
  if(ffmpeg)return ffmpeg;
 
  $("status").textContent="Loading FFmpeg video engine...";
@@ -358,12 +358,17 @@ async function loadEngine(){
   ),
   wasmURL:await toBlobURL(
    base+"/ffmpeg-core.wasm","application/wasm"
+  ),
+  classWorkerURL:await toBlobURL(
+   "https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js",
+   "text/javascript"
   )
  });
 
  ffmpeg=engine;
  return engine;
 }
+
 
 /* LOCAL WHISPER AI */
 
